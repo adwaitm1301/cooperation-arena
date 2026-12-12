@@ -15,6 +15,18 @@ public class QTable {
 
     private final double[][] values = new double[STATES][Move.values().length];
 
+    /** All values start at zero. */
+    public QTable() {
+    }
+
+    /** Every state starts with the same two values. */
+    public QTable(double cooperateValue, double cheatValue) {
+        for (double[] row : values) {
+            row[Move.COOPERATE.ordinal()] = cooperateValue;
+            row[Move.CHEAT.ordinal()] = cheatValue;
+        }
+    }
+
     public static int state(Move mine, Move theirs) {
         return 1 + 2 * mine.ordinal() + theirs.ordinal();
     }

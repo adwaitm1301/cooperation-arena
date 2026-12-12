@@ -10,6 +10,10 @@ import arena.experiment.Stats;
 import arena.learning.QLearner;
 import arena.learning.QTable;
 import arena.learning.Training;
+import arena.replication.Game;
+import arena.replication.Policy;
+import arena.replication.SelfPlay;
+import arena.replication.Setup;
 import arena.strategy.AlwaysCheat;
 import arena.strategy.AlwaysCooperate;
 import arena.strategy.Grudger;
@@ -41,6 +45,9 @@ public final class AllTests {
         qTable();
         qLearnerFreezes();
         qLearnerExploitsSimpleOpponents();
+        replicationGame();
+        replicationPolicies();
+        replicationReachesPavlov();
 
         System.out.println(checks + " checks, " + failures + " failures");
         if (failures > 0) {
@@ -177,6 +184,30 @@ public final class AllTests {
             int expected = opponent instanceof AlwaysCooperate ? 50 : 10;
             check("learner cheats " + opponent.name(), expected, result.scoreA());
         }
+    }
+
+    private static void replicationGame() {
+        Game paper = Game.paper(1.8);
+        check("paper temptation", 3.8, paper.reward(Move.CHEAT, Move.COOPERATE));
+        check("paper sucker", 1.8, paper.reward(Move.COOPERATE, Move.CHEAT));
+        check("paper threshold is 0.125", true, Math.abs(paper.pavlovThreshold() - 0.125) < 1e-9);
+        check("5/3/1/0 threshold is 1", 1.0, Game.classic().pavlovThreshold());
+    }
+
+    private static void replicationPolicies() {
+        check("starting table cheats", Policy.ALWAYS_CHEAT, Policy.of(new QTable(1, 2)));
+        QTable table = new QTable(1, 2);
+        table.update(QTable.state(Move.CHEAT, Move.CHEAT), Move.COOPERATE, 100, 0, 1, 0);
+        check("cooperates only after mutual cheating", Policy.LOSE_SHIFT, Policy.of(table));
+        table.update(QTable.state(Move.COOPERATE, Move.COOPERATE), Move.COOPERATE, 100, 0, 1, 0);
+        check("Pavlov", Policy.PAVLOV, Policy.of(table));
+    }
+
+    /** Theorem 3.2 of the paper: with no exploration the learner ends at Pavlov. */
+    private static void replicationReachesPavlov() {
+        SelfPlay.Tables tables = SelfPlay.run(Setup.paper(), 0.1, 0, new Random(1));
+        check("shared table", true, tables.first() == tables.second());
+        check("ends at Pavlov", Policy.PAVLOV, Policy.of(tables.first()));
     }
 
     private static Map<String, Integer> run(long seed) {
