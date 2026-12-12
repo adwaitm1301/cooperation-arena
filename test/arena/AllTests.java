@@ -1,0 +1,130 @@
+package arena;
+
+import arena.core.Match;
+import arena.core.Move;
+import arena.core.Payoffs;
+import arena.core.Strategy;
+import arena.evolution.Evolution;
+import arena.evolution.Species;
+import arena.strategy.AlwaysCheat;
+import arena.strategy.AlwaysCooperate;
+import arena.strategy.Grudger;
+import arena.strategy.RandomStrategy;
+import arena.strategy.TitForTat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+
+/** Plain Java tests. Exits with code 1 if any check fails. */
+public final class AllTests {
+
+    private static int checks;
+    private static int failures;
+
+    public static void main(String[] args) {
+        payoffs();
+        titForTat();
+        grudger();
+        simpleStrategies();
+        matchScores();
+        evolutionReplacesPlayers();
+        evolutionNotifiesListeners();
+        evolutionIsRepeatable();
+
+        System.out.println(checks + " checks, " + failures + " failures");
+        if (failures > 0) {
+            System.exit(1);
+        }
+    }
+
+    private static void payoffs() {
+        check("both cooperate", 3, Payoffs.score(Move.COOPERATE, Move.COOPERATE));
+        check("I cheat them", 5, Payoffs.score(Move.CHEAT, Move.COOPERATE));
+        check("I get cheated", 0, Payoffs.score(Move.COOPERATE, Move.CHEAT));
+        check("both cheat", 1, Payoffs.score(Move.CHEAT, Move.CHEAT));
+    }
+
+    private static void titForTat() {
+        Strategy s = new TitForTat();
+        check("TitForTat starts nice", Move.COOPERATE, s.chooseMove());
+        s.observe(Move.COOPERATE, Move.CHEAT);
+        check("TitForTat copies cheat", Move.CHEAT, s.chooseMove());
+        s.observe(Move.CHEAT, Move.COOPERATE);
+        check("TitForTat forgives", Move.COOPERATE, s.chooseMove());
+    }
+
+    private static void grudger() {
+        Strategy s = new Grudger();
+        check("Grudger starts nice", Move.COOPERATE, s.chooseMove());
+        s.observe(Move.COOPERATE, Move.CHEAT);
+        s.observe(Move.CHEAT, Move.COOPERATE);
+        check("Grudger never forgives", Move.CHEAT, s.chooseMove());
+    }
+
+    private static void simpleStrategies() {
+        check("AlwaysCooperate", Move.COOPERATE, new AlwaysCooperate().chooseMove());
+        check("AlwaysCheat", Move.CHEAT, new AlwaysCheat().chooseMove());
+
+        Strategy random = new RandomStrategy(new Random(1));
+        int cooperations = 0;
+        for (int i = 0; i < 1000; i++) {
+            if (random.chooseMove() == Move.COOPERATE) {
+                cooperations++;
+            }
+        }
+        check("Random plays both moves about equally", true, cooperations > 400 && cooperations < 600);
+    }
+
+    private static void matchScores() {
+        check("TFT vs cheat", new Match.Result(9, 14),
+                Match.play(new TitForTat(), new AlwaysCheat(), 10));
+        check("cooperators", new Match.Result(30, 30),
+                Match.play(new TitForTat(), new Grudger(), 10));
+    }
+
+    private static void evolutionReplacesPlayers() {
+        Evolution e = new Evolution(
+                List.of(Species.of(AlwaysCooperate::new), Species.of(AlwaysCheat::new)),
+                5, 10, 2, new Random(1));
+        e.step();
+        check("2 cooperators removed", 3, e.counts().get("AlwaysCooperate"));
+        check("2 cheaters copied", 7, e.counts().get("AlwaysCheat"));
+        e.step();
+        e.step();
+        e.step();
+        check("cooperators die out but stay listed", 0, e.counts().get("AlwaysCooperate"));
+        check("population size is constant", 10, e.counts().get("AlwaysCheat"));
+    }
+
+    private static void evolutionNotifiesListeners() {
+        Evolution e = new Evolution(Settings.species(new Random(1)), 5, 10, 5, new Random(1));
+        List<Integer> seen = new ArrayList<>();
+        e.addListener((generation, counts) -> seen.add(generation));
+        e.step();
+        e.step();
+        check("listener sees start and every step", List.of(0, 1, 2), seen);
+    }
+
+    private static void evolutionIsRepeatable() {
+        check("same seed, same result", run(7), run(7));
+    }
+
+    private static Map<String, Integer> run(long seed) {
+        Random random = new Random(seed);
+        Evolution e = new Evolution(Settings.species(random), 5, 10, 5, random);
+        for (int i = 0; i < 10; i++) {
+            e.step();
+        }
+        return e.counts();
+    }
+
+    private static void check(String name, Object expected, Object actual) {
+        checks++;
+        if (!Objects.equals(expected, actual)) {
+            failures++;
+            System.out.println("FAIL " + name + ": expected " + expected + " but got " + actual);
+        }
+    }
+}
