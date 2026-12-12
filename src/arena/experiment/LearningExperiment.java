@@ -32,7 +32,9 @@ public final class LearningExperiment {
     static final int SEEDS = 200;
     static final int TEST_ROUNDS = 100;
     static final double GAMMA = 0.95;
-    static final double[] GAMMAS = {0.0, 0.3, 0.45, 0.6, 0.75, 0.9, 0.95};
+    static final double[] GAMMAS = {0.0, 0.2, 0.3, 0.45, 0.6, 0.75, 0.9, 0.95};
+    static final int LONG_TRAINING = 10; // times the standard number of matches
+    static final double[] LONG_GAMMAS = {0.9, 0.95};
 
     /** Cooperation percentages and points per round in one test match. */
     record Outcome(double learnerCooperation, double opponentCooperation,
@@ -47,9 +49,9 @@ public final class LearningExperiment {
         Files.createDirectories(folder);
         try (PrintWriter runs = writer(folder.resolve("qlearning_runs.csv"));
                 PrintWriter summary = writer(folder.resolve("qlearning_summary.csv"))) {
-            runs.print("opponent,gamma,seed,learner_cooperation,opponent_cooperation,"
+            runs.print("opponent,gamma,matches,seed,learner_cooperation,opponent_cooperation,"
                     + "learner_points,opponent_points\n");
-            summary.print("opponent,gamma,mean_cooperation,sd,mean_points,"
+            summary.print("opponent,gamma,matches,mean_cooperation,sd,mean_points,"
                     + "both_cooperate_percent,both_cheat_percent,other_percent\n");
 
             // 1. One learner against each fixed strategy.
@@ -61,17 +63,21 @@ public final class LearningExperiment {
                     RandomStrategy::new);
             for (Function<Random, Strategy> opponent : opponents) {
                 String name = opponent.apply(new Random()).name();
-                report(name, GAMMA, againstFixed(opponent, GAMMA), runs, summary);
+                report(name, GAMMA, 1, againstFixed(opponent, GAMMA), runs, summary);
             }
             // 2. How much the future matters, against TitForTat.
             for (double gamma : GAMMAS) {
                 if (gamma != GAMMA) {
-                    report("TitForTat", gamma, againstFixed(r -> new TitForTat(), gamma), runs, summary);
+                    report("TitForTat", gamma, 1, againstFixed(r -> new TitForTat(), gamma), runs, summary);
                 }
             }
             // 3. Two learners together.
             for (double gamma : GAMMAS) {
-                report("QLearner", gamma, twoLearners(gamma), runs, summary);
+                report("QLearner", gamma, 1, twoLearners(gamma, 1), runs, summary);
+            }
+            // 4. Is more training enough to change the result?
+            for (double gamma : LONG_GAMMAS) {
+                report("QLearner", gamma, LONG_TRAINING, twoLearners(gamma, LONG_TRAINING), runs, summary);
             }
         }
     }
@@ -87,13 +93,13 @@ public final class LearningExperiment {
         return outcomes;
     }
 
-    private static List<Outcome> twoLearners(double gamma) {
+    private static List<Outcome> twoLearners(double gamma, int trainingFactor) {
         List<Outcome> outcomes = new ArrayList<>();
         for (int seed = 1; seed <= SEEDS; seed++) {
             Random random = new Random(seed);
             QTable first = new QTable();
             QTable second = new QTable();
-            Training training = Training.standard(gamma);
+            Training training = Training.standard(gamma).longer(trainingFactor);
             training.train(first,
                     epsilon -> new QLearner(second, epsilon, training.alpha(), gamma, random), random);
             outcomes.add(test(first, new QLearner(second, 0, 0, gamma, random), gamma, random));
@@ -109,12 +115,13 @@ public final class LearningExperiment {
                 (double) result.scoreA() / TEST_ROUNDS, (double) result.scoreB() / TEST_ROUNDS);
     }
 
-    private static void report(String opponent, double gamma, List<Outcome> outcomes,
-            PrintWriter runs, PrintWriter summary) {
+    private static void report(String opponent, double gamma, int trainingFactor,
+            List<Outcome> outcomes, PrintWriter runs, PrintWriter summary) {
+        int matches = Training.standard(gamma).longer(trainingFactor).matches();
         int seed = 1;
         for (Outcome o : outcomes) {
-            runs.print(String.format(Locale.ROOT, "%s,%s,%d,%.0f,%.0f,%.2f,%.2f\n", opponent, gamma,
-                    seed++, o.learnerCooperation(), o.opponentCooperation(),
+            runs.print(String.format(Locale.ROOT, "%s,%s,%d,%d,%.0f,%.0f,%.2f,%.2f\n", opponent, gamma,
+                    matches, seed++, o.learnerCooperation(), o.opponentCooperation(),
                     o.learnerPoints(), o.opponentPoints()));
         }
         Stats cooperation = Stats.of(outcomes.stream().mapToDouble(Outcome::learnerCooperation).toArray());
@@ -124,7 +131,7 @@ public final class LearningExperiment {
                 .filter(o -> o.learnerCooperation() >= 90 && o.opponentCooperation() >= 90).count());
         double bothCheat = percent(outcomes.stream()
                 .filter(o -> o.learnerCooperation() <= 10 && o.opponentCooperation() <= 10).count());
-        String row = String.format(Locale.ROOT, "%s,%s,%.1f,%.1f,%.2f,%.1f,%.1f,%.1f", opponent, gamma,
+        String row = String.format(Locale.ROOT, "%s,%s,%d,%.1f,%.1f,%.2f,%.1f,%.1f,%.1f", opponent, gamma, matches,
                 cooperation.mean(), cooperation.sd(), points.mean(),
                 bothCooperate, bothCheat, 100 - bothCooperate - bothCheat);
         summary.print(row + "\n");

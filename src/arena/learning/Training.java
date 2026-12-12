@@ -13,6 +13,10 @@ public record Training(int matches, int rounds, double alpha, double gamma,
         return new Training(2000, 50, 0.1, gamma, 1.0, 0.01);
     }
 
+    public Training longer(int factor) {
+        return new Training(matches * factor, rounds, alpha, gamma, firstEpsilon, lastEpsilon);
+    }
+
     /**
      * @param opponent makes a fresh opponent for each match; it is given the
      *                 current exploration rate so a second learner can use it too
