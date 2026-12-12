@@ -34,7 +34,7 @@ public final class ReplicationExperiment {
         try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(
                 folder.resolve("replication_summary.csv"), StandardCharsets.UTF_8))) {
             out.print("setup,alpha,epsilon,pavlov_percent,lose_shift_percent,always_cheat_percent,"
-                    + "grim_percent,other_percent,test_cooperation_percent\n");
+                    + "grim_percent,always_cooperate_percent,other_percent,test_cooperation_percent\n");
             Setup paper = Setup.paper();
             for (double alpha : ALPHAS) {
                 for (double epsilon : EPSILONS) {

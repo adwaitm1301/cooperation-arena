@@ -195,6 +195,7 @@ public final class AllTests {
     }
 
     private static void replicationPolicies() {
+        check("cooperates whatever happened", Policy.ALWAYS_COOPERATE, Policy.of(new QTable(2, 1)));
         check("starting table cheats", Policy.ALWAYS_CHEAT, Policy.of(new QTable(1, 2)));
         QTable table = new QTable(1, 2);
         table.update(QTable.state(Move.CHEAT, Move.CHEAT), Move.COOPERATE, 100, 0, 1, 0);

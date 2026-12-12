@@ -5,13 +5,16 @@ import arena.learning.QTable;
 
 /** Names the behaviour a table has settled on: what it would play after each kind of round. */
 public enum Policy {
-    PAVLOV, LOSE_SHIFT, ALWAYS_CHEAT, GRIM, OTHER;
+    PAVLOV, LOSE_SHIFT, ALWAYS_CHEAT, GRIM, ALWAYS_COOPERATE, OTHER;
 
     public static Policy of(QTable table) {
         boolean cc = prefersCooperate(table, Move.COOPERATE, Move.COOPERATE);
         boolean cd = prefersCooperate(table, Move.COOPERATE, Move.CHEAT);
         boolean dc = prefersCooperate(table, Move.CHEAT, Move.COOPERATE);
         boolean dd = prefersCooperate(table, Move.CHEAT, Move.CHEAT);
+        if (cc && cd && dc && dd) {
+            return ALWAYS_COOPERATE;
+        }
         if (cd || dc) {
             return OTHER;
         }
