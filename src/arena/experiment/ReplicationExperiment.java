@@ -22,6 +22,7 @@ public final class ReplicationExperiment {
 
     static final int RUNS = 1000;
     static final int TEST_ROUNDS = 100;
+    static final int LONG_STEPS = 100_000; // the paper stops at 2000
     static final double[] ALPHAS = {0.03, 0.05, 0.1};
     static final double[] EPSILONS = {0.01, 0.02, 0.05, 0.1, 0.12, 0.15, 0.18, 0.2};
 
@@ -46,6 +47,9 @@ public final class ReplicationExperiment {
                 report(out, "zero_start", paper.withZeroStart(), 0.1, epsilon);
                 report(out, "separate_tables", paper.withSeparateTables(), 0.1, epsilon);
                 report(out, "payoffs_5310", paper.withGame(Game.classic()), 0.1, epsilon);
+                report(out, "long_run", paper.withSteps(LONG_STEPS), 0.1, epsilon);
+                report(out, "payoffs_5310_long_run",
+                        paper.withGame(Game.classic()).withSteps(LONG_STEPS), 0.1, epsilon);
             }
         }
     }

@@ -28,6 +28,10 @@ public record Setup(Game game, boolean sharedTable, boolean swapSecond, boolean 
         return new Setup(game, sharedTable, false, hopefulStart, gamma, steps);
     }
 
+    public Setup withSteps(int other) {
+        return new Setup(game, sharedTable, swapSecond, hopefulStart, gamma, other);
+    }
+
     public Setup withZeroStart() {
         return new Setup(game, sharedTable, swapSecond, false, gamma, steps);
     }
