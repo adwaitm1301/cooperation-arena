@@ -6,6 +6,7 @@ import arena.core.Payoffs;
 import arena.core.Strategy;
 import arena.evolution.Evolution;
 import arena.evolution.Species;
+import arena.experiment.Stats;
 import arena.strategy.AlwaysCheat;
 import arena.strategy.AlwaysCooperate;
 import arena.strategy.Grudger;
@@ -33,6 +34,7 @@ public final class AllTests {
         evolutionNotifiesListeners();
         evolutionIsRepeatable();
         noiseFlipsMoves();
+        stats();
 
         System.out.println(checks + " checks, " + failures + " failures");
         if (failures > 0) {
@@ -125,6 +127,14 @@ public final class AllTests {
                 new AlwaysCooperate(), new AlwaysCooperate(), 10000, 0.1, new Random(1));
         double average = (noisy.scoreA() + noisy.scoreB()) / 20000.0;
         check("10% noise lowers the average to about 2.89", true, average > 2.86 && average < 2.92);
+    }
+
+    private static void stats() {
+        Stats s = Stats.of(new double[] {2, 4, 4, 6});
+        check("mean", 4.0, s.mean());
+        check("sample sd", true, Math.abs(s.sd() - Math.sqrt(8.0 / 3)) < 1e-9);
+        check("min", 2.0, s.min());
+        check("max", 6.0, s.max());
     }
 
     private static Map<String, Integer> run(long seed) {
