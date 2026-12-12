@@ -7,6 +7,9 @@ import arena.core.Strategy;
 import arena.evolution.Evolution;
 import arena.evolution.Species;
 import arena.experiment.Stats;
+import arena.learning.QLearner;
+import arena.learning.QTable;
+import arena.learning.Training;
 import arena.strategy.AlwaysCheat;
 import arena.strategy.AlwaysCooperate;
 import arena.strategy.Grudger;
@@ -35,6 +38,9 @@ public final class AllTests {
         evolutionIsRepeatable();
         noiseFlipsMoves();
         stats();
+        qTable();
+        qLearnerFreezes();
+        qLearnerExploitsSimpleOpponents();
 
         System.out.println(checks + " checks, " + failures + " failures");
         if (failures > 0) {
@@ -135,6 +141,42 @@ public final class AllTests {
         check("sample sd", true, Math.abs(s.sd() - Math.sqrt(8.0 / 3)) < 1e-9);
         check("min", 2.0, s.min());
         check("max", 6.0, s.max());
+    }
+
+    private static void qTable() {
+        QTable table = new QTable();
+        int next = QTable.state(Move.COOPERATE, Move.COOPERATE);
+        table.update(QTable.START, Move.CHEAT, 5, next, 0.1, 0.9);
+        check("first update is alpha * reward", 0.5, table.value(QTable.START, Move.CHEAT));
+        table.update(next, Move.COOPERATE, 3, QTable.START, 0.5, 0.9);
+        check("update adds discounted future", true,
+                Math.abs(table.value(next, Move.COOPERATE) - 0.5 * (3 + 0.9 * 0.5)) < 1e-9);
+        check("picks the higher value", Move.CHEAT, table.best(QTable.START, new Random(1)));
+
+        List<Integer> states = new ArrayList<>(List.of(QTable.START));
+        for (Move mine : Move.values()) {
+            for (Move theirs : Move.values()) {
+                states.add(QTable.state(mine, theirs));
+            }
+        }
+        check("each situation has its own state", List.of(0, 1, 2, 3, 4), states);
+    }
+
+    private static void qLearnerFreezes() {
+        QTable table = new QTable();
+        Match.play(new QLearner(table, 0, 0, 0.9, new Random(1)), new AlwaysCooperate(), 20);
+        check("alpha 0 learns nothing", 0.0, table.value(QTable.START, Move.CHEAT));
+    }
+
+    private static void qLearnerExploitsSimpleOpponents() {
+        for (Strategy opponent : List.of(new AlwaysCooperate(), new AlwaysCheat())) {
+            QTable table = new QTable();
+            Training.standard(0.9).train(table, epsilon -> opponent, new Random(1));
+            Match.Result result = Match.play(
+                    new QLearner(table, 0, 0, 0.9, new Random(1)), opponent, 10);
+            int expected = opponent instanceof AlwaysCooperate ? 50 : 10;
+            check("learner cheats " + opponent.name(), expected, result.scoreA());
+        }
     }
 
     private static Map<String, Integer> run(long seed) {
