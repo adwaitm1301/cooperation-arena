@@ -121,8 +121,8 @@ public final class AllTests {
         check("zero noise changes nothing", new Match.Result(30, 30),
                 Match.play(new AlwaysCooperate(), new AlwaysCooperate(), 10, 0.0, null));
 
-        // Over 10000 rounds at 10% noise, the expected points per player are
-        // 0.81 * 3 + 0.09 * 5 + 0.09 * 0 + 0.01 * 1 = 2.89.
+        // Most rounds stay at 3 points each, so over a long match the average
+        // drops only a little, to about 2.89.
         Match.Result noisy = Match.play(
                 new AlwaysCooperate(), new AlwaysCooperate(), 10000, 0.1, new Random(1));
         double average = (noisy.scoreA() + noisy.scoreB()) / 20000.0;
