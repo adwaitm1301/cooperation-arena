@@ -20,10 +20,16 @@ public class Evolution {
     private final List<PopulationListener> listeners = new ArrayList<>();
     private final int rounds;
     private final int replaced;
+    private final double noise;
     private final Random random;
     private int generation;
 
     public Evolution(List<Species> species, int playersPerSpecies, int rounds, int replaced, Random random) {
+        this(species, playersPerSpecies, rounds, replaced, 0, random);
+    }
+
+    public Evolution(List<Species> species, int playersPerSpecies, int rounds, int replaced,
+            double noise, Random random) {
         this.species = List.copyOf(species);
         for (Species s : species) {
             for (int i = 0; i < playersPerSpecies; i++) {
@@ -35,6 +41,7 @@ public class Evolution {
         }
         this.rounds = rounds;
         this.replaced = replaced;
+        this.noise = noise;
         this.random = random;
     }
 
@@ -93,7 +100,7 @@ public class Evolution {
         for (int i = 0; i < population.size(); i++) {
             for (int j = i + 1; j < population.size(); j++) {
                 Match.Result result = Match.play(
-                        population.get(i).create(), population.get(j).create(), rounds);
+                        population.get(i).create(), population.get(j).create(), rounds, noise, random);
                 scores[i] += result.scoreA();
                 scores[j] += result.scoreB();
             }

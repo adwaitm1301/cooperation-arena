@@ -32,6 +32,7 @@ public final class AllTests {
         evolutionReplacesPlayers();
         evolutionNotifiesListeners();
         evolutionIsRepeatable();
+        noiseFlipsMoves();
 
         System.out.println(checks + " checks, " + failures + " failures");
         if (failures > 0) {
@@ -109,6 +110,21 @@ public final class AllTests {
 
     private static void evolutionIsRepeatable() {
         check("same seed, same result", run(7), run(7));
+    }
+
+    private static void noiseFlipsMoves() {
+        check("opposite", Move.CHEAT, Move.COOPERATE.opposite());
+        check("full noise turns cooperators into cheaters", new Match.Result(10, 10),
+                Match.play(new AlwaysCooperate(), new AlwaysCooperate(), 10, 1.0, new Random(1)));
+        check("zero noise changes nothing", new Match.Result(30, 30),
+                Match.play(new AlwaysCooperate(), new AlwaysCooperate(), 10, 0.0, null));
+
+        // Over 10000 rounds at 10% noise, the expected points per player are
+        // 0.81 * 3 + 0.09 * 5 + 0.09 * 0 + 0.01 * 1 = 2.89.
+        Match.Result noisy = Match.play(
+                new AlwaysCooperate(), new AlwaysCooperate(), 10000, 0.1, new Random(1));
+        double average = (noisy.scoreA() + noisy.scoreB()) / 20000.0;
+        check("10% noise lowers the average to about 2.89", true, average > 2.86 && average < 2.92);
     }
 
     private static Map<String, Integer> run(long seed) {

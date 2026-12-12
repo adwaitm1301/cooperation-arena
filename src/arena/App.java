@@ -9,7 +9,7 @@ import javax.swing.Timer;
 
 /**
  * Runs the arena with a live graph.
- * Usage: java -cp out arena.App [seed]
+ * Usage: java -cp out arena.App [seed] [noise]
  */
 public final class App {
 
@@ -20,19 +20,20 @@ public final class App {
 
     public static void main(String[] args) {
         long seed = args.length > 0 ? Long.parseLong(args[0]) : 1;
-        SwingUtilities.invokeLater(() -> show(seed));
+        double noise = args.length > 1 ? Double.parseDouble(args[1]) : 0;
+        SwingUtilities.invokeLater(() -> show(seed, noise));
     }
 
-    private static void show(long seed) {
+    private static void show(long seed, double noise) {
         Random random = new Random(seed);
         Evolution evolution = new Evolution(Settings.species(random),
-                Settings.PLAYERS_PER_SPECIES, Settings.ROUNDS, Settings.REPLACED, random);
+                Settings.PLAYERS_PER_SPECIES, Settings.ROUNDS, Settings.REPLACED, noise, random);
 
         PopulationGraph graph = new PopulationGraph(Settings.GENERATIONS);
         evolution.addListener(graph);
         evolution.addListener((generation, counts) -> System.out.println(generation + " " + counts));
 
-        JFrame frame = new JFrame("Evolution of Cooperation Arena (seed " + seed + ")");
+        JFrame frame = new JFrame("Evolution of Cooperation Arena (seed " + seed + ", noise " + noise + ")");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.add(graph);
         frame.pack();
