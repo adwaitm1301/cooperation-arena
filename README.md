@@ -3,7 +3,8 @@
 A small multi-agent simulation in plain Java (no libraries). Strategies play the
 repeated prisoner's dilemma against each other, and the population evolves:
 low scorers are removed and high scorers are copied. A Q-learning player is
-then tested against these strategies and against another learner.
+then tested against these strategies and against another learner, and a published
+Q-learning experiment is replicated.
 
 ![Population per strategy over 30 generations, seed 1](docs/graph.png)
 
@@ -216,6 +217,93 @@ test rounds, and "both cheat" if each cooperated in at most 10%.
   learner keeps changing while you learn, so there is no guarantee of where the
   pair will end up.
 
+## Replicating a paper
+
+Bertrand, Duque, Calvano and Gidel, [*Self-Play Q-Learners Can Provably Collude
+in the Iterated Prisoner's Dilemma*](https://arxiv.org/abs/2312.08484), ICML 2025
+([their code](https://github.com/QB3/cooperation-prisoners-dilemma)). The Java
+here is written from their Algorithm 1; no code is copied.
+
+**Their claim, simply:** a Q-learner playing against itself can learn *Pavlov*
+(cooperate if you both did the same thing last round, otherwise cheat). It needs
+hopeful starting values and works more often with a small step size and little
+exploration.
+
+**Setup:** one shared table, payoffs from their Table 3 with g = 1.8, gamma 0.6,
+2000 steps, starting just after a round where both cheated. With probability
+epsilon a player takes the move that looks worse. 1000 runs per setting (they
+use 100).
+
+```
+javac -d out -sourcepath src src/arena/experiment/ReplicationExperiment.java
+java -cp out arena.experiment.ReplicationExperiment
+```
+
+Full results: [`results/replication_summary.csv`](results/replication_summary.csv).
+
+### Their setup: runs ending in Pavlov + lose-shift
+
+Their theorem counts either of these as cooperative (lose-shift cooperates only
+after both cheated).
+
+| epsilon | alpha 0.03 | alpha 0.05 | alpha 0.1 |
+|---|---|---|---|
+| 0.01 | 93.9% + 0.0% | 99.3% + 0.0% | 98.8% + 0.0% |
+| 0.02 | 97.6% + 0.0% | 98.5% + 0.0% | 97.4% + 0.0% |
+| 0.05 | 95.6% + 0.0% | 95.1% + 0.1% | 95.3% + 0.2% |
+| 0.1 | 91.6% + 0.2% | 90.3% + 1.5% | 87.8% + 7.3% |
+| 0.12 | 89.9% + 0.9% | 88.0% + 3.2% | 83.9% + 11.6% |
+| 0.15 | 88.3% + 4.1% | 84.2% + 9.3% | 65.0% + 27.8% |
+| 0.18 | 81.4% + 11.7% | 73.4% + 20.5% | 43.7% + 42.6% |
+| 0.2 | 69.4% + 20.7% | 60.1% + 29.0% | 35.4% + 43.6% |
+
+- **Matches:** cooperation is very common with little exploration and drops as
+  exploration grows. At high exploration (0.18 and 0.2), step sizes 0.03 and 0.05 did better than 0.1.
+- **Does not match:** the paper says there is no cooperation at epsilon 0.2. In my
+  runs most seeds still ended in Pavlov or lose-shift. I don't know why.
+- I compare the trend, not point by point: I read their grid off the figure's axis
+  and found no exact rule for counting a run as cooperative.
+
+### Changing one thing at a time (alpha 0.1, epsilon 0.05)
+
+| Setup | Pavlov | Lose-shift | Always cheat | Always cooperate | Anything else | Moves that were cooperative |
+|---|---|---|---|---|---|---|
+| Paper's setup | 95.3% | 0.2% | 0.0% | 4.3% | 0.2% | 99.8% |
+| Notebook's second player | 2.2% | 0.0% | 0.0% | 77.6% | 20.2% | 98.1% |
+| Zero starting values | 24.4% | 25.3% | 2.5% | 19.3% | 28.5% | 69.6% |
+| Two separate tables | 11.3% | 1.1% | 0.7% | 38.6% | 48.3% | 89.5% |
+| Payoffs 5/3/1/0 | 83.3% | 12.7% | 0.5% | 1.1% | 2.4% | 91.6% |
+
+"Always cooperate" means it forgives everything, so it is easy to exploit.
+
+- Each change to the learner made Pavlov much less common.
+- "Notebook's second player": their Algorithm 1 has each player read the last
+  round from its own side. In the tabular notebook in their repository, both
+  players read it the same way. That one difference changed the outcome a lot. I
+  have not checked which version produced their figures.
+- With 5/3/1/0 payoffs, Pavlov still appeared often.
+
+### Does Pavlov last? (share of runs ending in Pavlov, alpha 0.1)
+
+| epsilon | Paper payoffs, 2000 steps | Paper payoffs, 100,000 | 5/3/1/0, 2000 | 5/3/1/0, 100,000 |
+|---|---|---|---|---|
+| 0.01 | 98.8% | 98.9% | 76.4% | 98.2% |
+| 0.02 | 97.4% | 100.0% | 85.9% | 96.2% |
+| 0.05 | 95.3% | 99.1% | 83.3% | 60.5% |
+| 0.1 | 87.8% | 72.9% | 24.1% | 0.0% |
+| 0.12 | 83.9% | 48.7% | 8.0% | 0.3% |
+| 0.15 | 65.0% | 37.1% | 2.9% | 0.3% |
+| 0.18 | 43.7% | 31.8% | 1.4% | 0.3% |
+| 0.2 | 35.4% | 25.5% | 0.3% | 0.1% |
+
+By the paper's condition, gamma must be at least (T - R) / (R - P) for Pavlov to
+be stable. That is 0.125 with their payoffs and 1 with 5/3/1/0, which gamma can
+never reach. Still, with 5/3/1/0 and very little exploration, most runs were in
+Pavlov even after 100,000 steps.
+
+My guess (not tested separately): with a shared table, as soon as cheating starts
+to look better, both copies cheat together, get punished, and switch back.
+
 ## Design
 
 - `Strategy` is an interface; each behaviour is its own class.
@@ -239,3 +327,6 @@ test rounds, and "both cheat" if each cooperated in at most 10%.
   the two-learner percentages should not be read as general.
 - Q-learning assumes a fixed environment, which is not true when the opponent is
   also learning.
+- The replication covers the tabular experiment only, not the paper's deep
+  Q-learning. Policies are read from the table at the final step, which can still
+  be changing.
