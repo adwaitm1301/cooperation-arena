@@ -2,6 +2,7 @@ package arena.experiment;
 
 import arena.Settings;
 import arena.evolution.Evolution;
+import arena.evolution.Species;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.Function;
 
 /**
  * Runs the arena over many seeds at several noise levels.
@@ -63,8 +65,12 @@ public final class NoiseExperiment {
     }
 
     static Map<String, Integer> run(long seed, double noise) {
+        return run(seed, noise, Settings::species);
+    }
+
+    static Map<String, Integer> run(long seed, double noise, Function<Random, List<Species>> lineup) {
         Random random = new Random(seed);
-        Evolution evolution = new Evolution(Settings.species(random), Settings.PLAYERS_PER_SPECIES,
+        Evolution evolution = new Evolution(lineup.apply(random), Settings.PLAYERS_PER_SPECIES,
                 Settings.ROUNDS, Settings.REPLACED, noise, random);
         for (int i = 0; i < GENERATIONS; i++) {
             evolution.step();
