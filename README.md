@@ -108,6 +108,52 @@ My interpretation (not tested separately): a single accidental cheat makes
 Grudger hostile for the rest of the match, while TitForTat can recover. At high
 noise, forgiving stops paying and Grudger behaves almost like AlwaysCheat.
 
+## Does forgiving help?
+
+`GenerousTitForTat` extends `TitForTat`: when it would copy a cheat, it
+cooperates instead with probability `f` (the forgiveness). The idea is from
+Nowak and Sigmund, [*Tit for tat in heterogeneous populations*](https://doi.org/10.1038/355250a0),
+Nature 1992. 1/3 is the value often quoted for these points; I have not checked
+it in the original paper.
+
+I repeated the noise experiment (same seeds, same 100 generations) with
+TitForTat swapped for the generous one. At `f` = 0 it behaves exactly like
+TitForTat, and the numbers match the table above.
+
+```
+javac -d out -sourcepath src src/arena/experiment/GenerousExperiment.java
+java -cp out arena.experiment.GenerousExperiment
+```
+
+Data: [`results/generous_summary.csv`](results/generous_summary.csv) and
+[`results/generous_pairs.csv`](results/generous_pairs.csv).
+
+**Runs in which it survived**
+
+| Noise p | f = 0 (TitForTat) | f = 0.1 | f = 1/3 |
+|---|---|---|---|
+| 0.0 | 37.2% | 22.4% | 18.8% |
+| 0.01 | 50.8% | 56.4% | 4.4% |
+| 0.05 | 88.2% | 63.2% | 0.0% |
+| 0.1 | 69.8% | 5.0% | 0.0% |
+| 0.2 | 0.0% | 0.0% | 0.0% |
+
+Forgiving mostly made it survive **less** often. The one gain was small
+forgiveness (0.1) at 1% noise.
+
+**Why? Points per round** (average of 10,000 matches of 10 rounds, noise 0.05)
+
+| f | Two of the same kind | It, against Grudger | Grudger, against it |
+|---|---|---|---|
+| 0 | 2.744 | 2.393 | 2.554 |
+| 0.1 | 2.803 | 2.393 | 2.658 |
+| 1/3 | 2.884 | 2.373 | 2.870 |
+
+Forgiveness does what it promises between two of the same kind: they earn more.
+But Grudger earns much more from a forgiving opponent, while the forgiving
+player gains nothing against Grudger. Selection here compares players with each
+other, so feeding a rival costs more than the better teamwork brings in.
+
 ## Q-learning player
 
 ### In simple words
@@ -307,6 +353,7 @@ to look better, both copies cheat together, get punished, and switch back.
 ## Design
 
 - `Strategy` is an interface; each behaviour is its own class.
+- `GenerousTitForTat` extends `TitForTat` and overrides only `chooseMove`.
 - `Species` pairs a name with a factory, so every match gets fresh objects.
 - `Evolution` tells `PopulationListener`s about each generation (Observer pattern).
   The Swing graph and the console printer are two listeners.
@@ -317,7 +364,8 @@ to look better, both copies cheat together, get punished, and switch back.
 ## Limitations
 
 - The population is tiny (25), so chance has a big effect.
-- Only five hand-written strategies, and no mutation: a strategy that dies out never comes back.
+- Only hand-written strategies (five in the main arena), and no mutation: a strategy that dies out never comes back.
+- Only three forgiveness values were tried, and only against this mix of strategies.
 - Fixed match length and payoffs. Results may differ with longer matches.
 - Noise results cover five levels and one population setup, measured at generation 100;
   some runs still had more than one strategy at that point.
