@@ -16,6 +16,7 @@ import arena.replication.SelfPlay;
 import arena.replication.Setup;
 import arena.strategy.AlwaysCheat;
 import arena.strategy.AlwaysCooperate;
+import arena.strategy.GenerousTitForTat;
 import arena.strategy.Grudger;
 import arena.strategy.RandomStrategy;
 import arena.strategy.TitForTat;
@@ -34,6 +35,7 @@ public final class AllTests {
     public static void main(String[] args) {
         payoffs();
         titForTat();
+        generousTitForTat();
         grudger();
         simpleStrategies();
         matchScores();
@@ -69,6 +71,35 @@ public final class AllTests {
         check("TitForTat copies cheat", Move.CHEAT, s.chooseMove());
         s.observe(Move.CHEAT, Move.COOPERATE);
         check("TitForTat forgives", Move.COOPERATE, s.chooseMove());
+    }
+
+    private static void generousTitForTat() {
+        Strategy never = new GenerousTitForTat(0, null);
+        check("generous starts nice", Move.COOPERATE, never.chooseMove());
+        never.observe(Move.COOPERATE, Move.CHEAT);
+        check("forgiveness 0 is plain TitForTat", Move.CHEAT, never.chooseMove());
+
+        Strategy always = new GenerousTitForTat(1, new Random(1));
+        always.observe(Move.COOPERATE, Move.CHEAT);
+        check("forgiveness 1 always lets it go", Move.COOPERATE, always.chooseMove());
+
+        Strategy third = new GenerousTitForTat(1.0 / 3, new Random(1));
+        third.observe(Move.COOPERATE, Move.CHEAT);
+        int forgiven = 0;
+        for (int i = 0; i < 3000; i++) {
+            if (third.chooseMove() == Move.COOPERATE) {
+                forgiven++;
+            }
+        }
+        check("forgives about a third of the time", true, forgiven > 900 && forgiven < 1100);
+
+        boolean rejected = false;
+        try {
+            new GenerousTitForTat(1.5, new Random(1));
+        } catch (IllegalArgumentException e) {
+            rejected = true;
+        }
+        check("rejects forgiveness above 1", true, rejected);
     }
 
     private static void grudger() {
