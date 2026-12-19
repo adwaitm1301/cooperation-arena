@@ -1,6 +1,7 @@
 package arena;
 
 import arena.core.Match;
+import arena.core.MatchLog;
 import arena.core.Move;
 import arena.core.Payoffs;
 import arena.core.Strategy;
@@ -21,6 +22,7 @@ import arena.strategy.Grudger;
 import arena.strategy.RandomStrategy;
 import arena.strategy.TitForTat;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,6 +49,8 @@ public final class AllTests {
         qTable();
         qLearnerFreezes();
         qLearnerExploitsSimpleOpponents();
+        matchLog();
+        unevenStart();
         replicationGame();
         replicationPolicies();
         replicationReachesPavlov();
@@ -215,6 +219,32 @@ public final class AllTests {
             int expected = opponent instanceof AlwaysCooperate ? 50 : 10;
             check("learner cheats " + opponent.name(), expected, result.scoreA());
         }
+    }
+
+    private static void matchLog() {
+        List<MatchLog.Round> log = MatchLog.play(new TitForTat(), new AlwaysCheat(), 3, 0, null);
+        check("log has every round", 3, log.size());
+        check("first round", new MatchLog.Round(Move.COOPERATE, Move.CHEAT, false, false, 0, 5), log.get(0));
+        check("second round", new MatchLog.Round(Move.CHEAT, Move.CHEAT, false, false, 1, 1), log.get(1));
+        MatchLog.Round noisy = MatchLog.play(
+                new AlwaysCooperate(), new AlwaysCooperate(), 1, 1.0, new Random(1)).get(0);
+        check("noise is marked", new MatchLog.Round(Move.CHEAT, Move.CHEAT, true, true, 1, 1), noisy);
+    }
+
+    private static void unevenStart() {
+        Random random = new Random(1);
+        Map<Species, Integer> start = new LinkedHashMap<>();
+        for (Species s : Settings.allSpecies(random)) {
+            start.put(s, s.name().equals("GenerousTitForTat") ? 0 : 5);
+        }
+        Evolution e = new Evolution(start, Settings.ROUNDS, Settings.REPLACED, 0, random);
+        for (int i = 0; i < Settings.GENERATIONS; i++) {
+            e.step();
+        }
+        // The app's default setup must give the run described in the README.
+        check("README run: Grudger", 16, e.counts().get("Grudger"));
+        check("README run: TitForTat", 9, e.counts().get("TitForTat"));
+        check("unused species stays at 0", 0, e.counts().get("GenerousTitForTat"));
     }
 
     private static void replicationGame() {

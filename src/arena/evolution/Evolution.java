@@ -30,9 +30,17 @@ public class Evolution {
 
     public Evolution(List<Species> species, int playersPerSpecies, int rounds, int replaced,
             double noise, Random random) {
-        this.species = List.copyOf(species);
+        this(sameCount(species, playersPerSpecies), rounds, replaced, noise, random);
+    }
+
+    /**
+     * Starts with a different number of players for each species. The map's order
+     * is the order of play, so pass an ordered map for repeatable runs.
+     */
+    public Evolution(Map<Species, Integer> start, int rounds, int replaced, double noise, Random random) {
+        this.species = List.copyOf(start.keySet());
         for (Species s : species) {
-            for (int i = 0; i < playersPerSpecies; i++) {
+            for (int i = 0; i < start.get(s); i++) {
                 population.add(s);
             }
         }
@@ -43,6 +51,14 @@ public class Evolution {
         this.replaced = replaced;
         this.noise = noise;
         this.random = random;
+    }
+
+    private static Map<Species, Integer> sameCount(List<Species> species, int players) {
+        Map<Species, Integer> start = new LinkedHashMap<>();
+        for (Species s : species) {
+            start.put(s, players);
+        }
+        return start;
     }
 
     public void addListener(PopulationListener listener) {

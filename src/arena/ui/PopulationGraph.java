@@ -18,20 +18,27 @@ public class PopulationGraph extends JPanel implements PopulationListener {
 
     private static final Color[] COLORS = {
         new Color(0x0072B2), new Color(0xE69F00), new Color(0xD55E00),
-        new Color(0x999999), new Color(0x009E73)
+        new Color(0x999999), new Color(0x009E73), new Color(0xCC79A7)
     };
     private static final int LEFT = 50;
-    private static final int RIGHT = 170;
+    private static final int RIGHT = 200;
     private static final int TOP = 30;
     private static final int BOTTOM = 45;
 
     private final List<Map<String, Integer>> history = new ArrayList<>();
-    private final int generations;
+    private int generations;
 
     public PopulationGraph(int generations) {
         this.generations = generations;
         setPreferredSize(new Dimension(800, 450));
         setBackground(Color.WHITE);
+    }
+
+    /** Clears the chart for a new run. */
+    public void reset(int generations) {
+        this.generations = generations;
+        history.clear();
+        repaint();
     }
 
     @Override
