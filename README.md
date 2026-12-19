@@ -29,15 +29,25 @@ Q-learning experiment is replicated.
 
 ## Run it
 
-Needs JDK 17 or newer.
+Needs JDK 17 or newer. On Windows:
 
 ```
-javac -d out -sourcepath src src/arena/App.java
-java -cp out arena.App 1
+.\run.bat
 ```
 
-The arguments are the random seed and an optional noise level (`java -cp out arena.App 1 0.05`). A window shows the population live and the
-console prints the counts.
+On macOS or Linux: `sh run.sh`. Both compile the code and open the window. You
+can add a random seed and a noise level, for example `.\run.bat 1 0.05`.
+
+**Population tab:** choose how many players of each strategy, the seed, noise and
+number of generations, then press Start (or Step, one generation at a time).
+GenerousTitForTat starts at 0 players, so the default run is the one below.
+In the app it forgives 10% of the time.
+
+**One match tab:** pick two players and see every round. Moves changed by noise
+are marked as mistakes. Player A can also be a Q-learner, which first trains
+against B without noise.
+
+![Two TitForTats with mistakes, round by round](docs/match.png)
 
 ## Tests
 
@@ -359,7 +369,8 @@ to look better, both copies cheat together, get punished, and switch back.
   The Swing graph and the console printer are two listeners.
 - `QLearner` implements the same `Strategy` interface, so the match code did not
   change for it.
-- `MoveCounter` wraps any strategy to count its cooperation (Decorator pattern).
+- `MoveCounter` wraps any strategy to count its cooperation (Decorator pattern);
+  `MatchLog` uses the same idea to record each round for the match tab.
 
 ## Limitations
 
