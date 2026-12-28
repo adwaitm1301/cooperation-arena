@@ -6,6 +6,10 @@ low scorers are removed and high scorers are copied. A Q-learning player is
 then tested against these strategies and against another learner, and a published
 Q-learning experiment is replicated.
 
+**Main result:** with 5% of moves flipped by mistake, TitForTat survived in
+88.2% of 500 runs and Grudger in 11.8%. With no mistakes it was the other way
+round (37.2% against 79.6%). [Details](#noise).
+
 ![Population per strategy over 30 generations, seed 1](docs/graph.png)
 
 ## Rules
