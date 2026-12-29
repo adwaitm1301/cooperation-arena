@@ -21,6 +21,7 @@ import javax.swing.Timer;
 public class SimulationPanel extends JPanel {
 
     private static final int DELAY_MS = 300;
+    public static final double MAX_NOISE = 0.5;
 
     private final JSpinner[] players;
     private final JSpinner seed;
@@ -37,7 +38,7 @@ public class SimulationPanel extends JPanel {
     public SimulationPanel(long initialSeed, double initialNoise) {
         super(new BorderLayout());
         seed = number((int) initialSeed, 0, Integer.MAX_VALUE, 1);
-        noise = new JSpinner(new SpinnerNumberModel(initialNoise, 0.0, 0.5, 0.01));
+        noise = new JSpinner(new SpinnerNumberModel(initialNoise, 0.0, MAX_NOISE, 0.01));
 
         List<Species> species = Settings.allSpecies(new Random());
         players = new JSpinner[species.size()];

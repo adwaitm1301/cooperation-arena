@@ -51,6 +51,7 @@ public final class AllTests {
         qLearnerExploitsSimpleOpponents();
         matchLog();
         unevenStart();
+        commandLine();
         replicationGame();
         replicationPolicies();
         replicationReachesPavlov();
@@ -245,6 +246,15 @@ public final class AllTests {
         check("README run: Grudger", 16, e.counts().get("Grudger"));
         check("README run: TitForTat", 9, e.counts().get("TitForTat"));
         check("unused species stays at 0", 0, e.counts().get("GenerousTitForTat"));
+    }
+
+    private static void commandLine() {
+        check("no arguments are fine", null, App.argumentProblem(new String[] {}));
+        check("seed and noise are fine", null, App.argumentProblem(new String[] {"3", "0.05"}));
+        check("negative seed", true, App.argumentProblem(new String[] {"-1"}) != null);
+        check("too much noise", true, App.argumentProblem(new String[] {"1", "0.9"}) != null);
+        check("NaN noise", true, App.argumentProblem(new String[] {"1", "NaN"}) != null);
+        check("not a number", true, App.argumentProblem(new String[] {"abc"}) != null);
     }
 
     private static void replicationGame() {

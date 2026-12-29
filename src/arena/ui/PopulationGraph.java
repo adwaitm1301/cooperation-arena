@@ -91,7 +91,9 @@ public class PopulationGraph extends JPanel implements PopulationListener {
             String label = String.valueOf(players);
             g2.drawString(label, LEFT - 8 - font.stringWidth(label), py + 4);
         }
-        for (int gen = 0; gen <= generations; gen += 5) {
+        // About ten labels at most, so long runs stay readable.
+        int labelStep = Math.max(5, generations / 50 * 5);
+        for (int gen = 0; gen <= generations; gen += labelStep) {
             String label = String.valueOf(gen);
             g2.drawString(label, x(gen, width) - font.stringWidth(label) / 2, TOP + height + 18);
         }
