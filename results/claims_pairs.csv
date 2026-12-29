@@ -1,0 +1,11 @@
+strategy,noise,chose_cooperate_percent,points_per_round
+TitForTat,0.0,100.0,3.000
+TitForTat,0.01,96.0,2.947
+TitForTat,0.05,82.8,2.744
+TitForTat,0.1,72.3,2.561
+TitForTat,0.2,62.4,2.381
+Grudger,0.0,100.0,3.000
+Grudger,0.01,92.8,2.856
+Grudger,0.05,69.4,2.420
+Grudger,0.1,51.0,2.137
+Grudger,0.2,33.2,1.984
