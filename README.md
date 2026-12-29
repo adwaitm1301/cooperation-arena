@@ -118,9 +118,27 @@ What the numbers show:
 The standard deviations are large because runs tend to end with one strategy
 holding most or all of the places, so the mean sits between very different outcomes.
 
-My interpretation (not tested separately): a single accidental cheat makes
-Grudger hostile for the rest of the match, while TitForTat can recover. At high
-noise, forgiving stops paying and Grudger behaves almost like AlwaysCheat.
+**Why?** I expected that one accidental cheat turns Grudger hostile for the rest
+of the match, while TitForTat can recover. To check, two of the same strategy
+played 10,000 matches of 10 rounds, and I counted the moves they *chose* to make:
+
+| Noise p | TitForTat: chose cooperate | TitForTat: points per round | Grudger: chose cooperate | Grudger: points per round |
+|---|---|---|---|---|
+| 0.0 | 100.0% | 3.000 | 100.0% | 3.000 |
+| 0.01 | 96.0% | 2.947 | 92.8% | 2.856 |
+| 0.05 | 82.8% | 2.744 | 69.4% | 2.420 |
+| 0.1 | 72.3% | 2.561 | 51.0% | 2.137 |
+| 0.2 | 62.4% | 2.381 | 33.2% | 1.984 |
+
+Grudgers lose friendliness much faster than TitForTats. This compares each
+strategy with its own kind; it does not by itself explain every survival number
+above. This check takes over 10 minutes to run, mostly because of a second check
+used in the replication section:
+
+```
+javac -d out -sourcepath src src/arena/experiment/ClaimsExperiment.java
+java -cp out arena.experiment.ClaimsExperiment
+```
 
 ## Does forgiving help?
 
@@ -361,8 +379,33 @@ be stable. That is 0.125 with their payoffs and 1 with 5/3/1/0, which gamma can
 never reach. Still, with 5/3/1/0 and very little exploration, most runs were in
 Pavlov even after 100,000 steps.
 
-My guess (not tested separately): with a shared table, as soon as cheating starts
-to look better, both copies cheat together, get punished, and switch back.
+To see whether the shared table is the reason, I ran the same 100,000 steps with
+two separate tables (1000 runs; "Pavlov" means both ended there):
+
+| epsilon | Shared table | Two separate tables |
+|---|---|---|
+| 0.01 | 98.2% | 0.2% |
+| 0.02 | 96.2% | 0.6% |
+| 0.05 | 60.5% | 0.1% |
+
+So the shared table is what keeps Pavlov there. My guess at the mechanism (not
+tested): when cheating starts to look better, both copies cheat together, get
+punished, and switch back. Data:
+[`results/claims_shared_table.csv`](results/claims_shared_table.csv) and, for the
+noise check above, [`results/claims_pairs.csv`](results/claims_pairs.csv).
+
+## Project layout
+
+| Folder | What is in it |
+|---|---|
+| `src/arena/core` | Moves, payoffs, the `Strategy` interface, matches |
+| `src/arena/strategy` | The hand-written strategies |
+| `src/arena/evolution` | The changing population |
+| `src/arena/learning` | Q-learning player and its training |
+| `src/arena/replication` | The paper replication |
+| `src/arena/experiment` | Programs that write the files in `results/` |
+| `src/arena/ui` | The Swing window |
+| `test/arena` | Tests |
 
 ## Design
 
